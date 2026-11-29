@@ -1,11 +1,11 @@
 # gd-video
 
-Turns one Geometry Dash recording session into uploads for YouTube, TikTok and 抖音. OBS records the session twice at the same time, both with the game and the facecam:
+Turns one Geometry Dash recording session into uploads for **YouTube Shorts, TikTok, Instagram Reels and 抖音**. OBS records the session once, vertical 1080×1920, with the game and the facecam. From it the pipeline makes:
 
-- the **horizontal** recording (main OBS canvas) → **YouTube** as it is, with English and Chinese caption files
-- the **vertical** recording (1080×1920, [Aitum Vertical](https://aitum.tv) canvas) → **TikTok** with English subtitles burned in, and **抖音** with Chinese + English burned in
+- `video-en.mp4`, English subtitles burned in → YouTube Shorts, TikTok, Instagram Reels
+- `video-zh-en.mp4`, Chinese + English burned in → 抖音
 
-It transcribes the voice locally with Whisper, has Claude clean and translate the subtitles and write the titles, descriptions and tags, makes a cover for each format, and renders with FFmpeg.
+It transcribes the voice locally with Whisper, has Claude clean and translate the subtitles and write the titles, captions and hashtags, makes a cover, and renders with FFmpeg.
 
 ## Requirements
 
@@ -56,7 +56,7 @@ source ~/.zshrc
 - `assets/logo.png`: the "GEOMETRY DASH" logo, made in Canva and downloaded as a PNG with a transparent background. Without it the cover is made without a logo
 - `assets/fonts/PermanentMarker-Regular.ttf`: the brush font for the title (Google Fonts, Apache License 2.0)
 
-The 🔥 comes from macOS's Apple Color Emoji. Positions and sizes per format are in `COVER_LAYOUT` in `config.py`; the emoji and tilt are `COVER_EMOJI` and `COVER_TILT`.
+The 🔥 comes from macOS's Apple Color Emoji. Positions and sizes are in `COVER_LAYOUT` in `config.py`; the emoji and tilt are `COVER_EMOJI` and `COVER_TILT`.
 
 ## Channel profile
 
@@ -68,57 +68,56 @@ The 🔥 comes from macOS's Apple Color Emoji. Positions and sizes per format ar
 
 ## Usage
 
-Put the two recordings in a dated folder, straight from OBS:
+Put the recording in a dated folder, straight from OBS (any name; `.mov`, `.mp4` or `.m4v`):
 
 ```
-~/Downloads/GD/2026-11-17/
-  2026-11-17 21-07-00.mov            horizontal recording
-  2026-11-17 21-07-02-vertical.mov   vertical recording (Aitum Vertical adds "-vertical")
+~/Downloads/GD/2026-11-29/
+  2026-11-29 20-15-21.mp4      vertical recording, 1080×1920
 ```
 
-The vertical one is the video with "vertical" in its name; the horizontal one is the other video (`horizontal.mp4` + `vertical.mp4` works too). `.mov`, `.mp4` or `.m4v`, any letter case. Then run everything with one command from the repo root:
+The folder should hold just that one video. (Older sessions with a horizontal and a `-vertical` recording still work: the one with "vertical" in its name is used.) Then run everything with one command from the repo root:
 
 ```sh
-.venv/bin/gdvideo all ~/Downloads/GD/2026-11-17
-.venv/bin/gdvideo all ~/Downloads/GD/2026-11-17 --test 20    # 20 s test clips, no pack
+.venv/bin/gdvideo all ~/Downloads/GD/2026-11-29
+.venv/bin/gdvideo all ~/Downloads/GD/2026-11-29 --test 20    # 20 s test clips, no pack
 ```
 
-It runs prep, clean, post and cover (each skipped if its output already exists, so hand edits and a cover frame you picked are kept), renders the TikTok and 抖音 videos and builds `export/pack/`. Running it again after changing a setting only re-renders and re-packs. `--force` redoes prep, clean, post and the covers. At the end of the clean step it prints the subtitle lines Claude was unsure about; fix them in `subs.json` and run `render` and `pack` again. A 4-minute session takes about 3 minutes.
+It runs prep, clean, post and cover (each skipped if its output already exists, so hand edits and a cover frame you picked are kept), renders the two videos and builds `export/pack/`. Running it again after changing a setting only re-renders and re-packs. `--force` redoes prep, clean, post and the cover. At the end of the clean step it prints the subtitle lines Claude was unsure about; fix them in `subs.json` and run `render` and `pack` again. A 90-second session takes about 2 minutes.
 
 What you get:
 
-| | YouTube | TikTok | 抖音 |
-|---|---|---|---|
-| Video | the horizontal recording, untouched | `export/tiktok.mp4` | `export/douyin.mp4` |
-| Subtitles | upload `en.srt` and `zh.srt` as captions | English burned in at the bottom | Chinese + English burned in at the bottom |
-| Cover | `cover-horizontal.jpg`, uploaded as the thumbnail | `cover-vertical.jpg`, also the first 0.1 s of the video | same as TikTok |
-| Text (`post.md`) | title, description with chapters, tags | caption with hashtags | title, caption with hashtags |
+| | YouTube Shorts | TikTok | Instagram Reels | 抖音 |
+|---|---|---|---|---|
+| Video | `video-en.mp4` | `video-en.mp4` | `video-en.mp4` | `video-zh-en.mp4` |
+| Subtitles | English burned in | English burned in | English burned in | Chinese + English burned in |
+| Cover | `cover.jpg`, also the first 0.1 s of every video | same | same | same |
+| Text (`post.md`) | title, description with 3 hashtags, tags | caption with hashtags | caption with up to 5 hashtags | title, caption with hashtags |
+
+> Shorts and Reels stop at 3 minutes. If the recording is longer, `post` prints a warning and puts it at the top of `post.md`: trim it, or YouTube posts it as a regular video and Instagram cuts it.
 
 The folder then looks like this. `work/` and `export/` can be deleted at any time; `subs.json` and `post.md` hold the cleaned subtitles and the posting text, so keep them unless you want fresh ones.
 
 ```
-2026-11-17/
-  <the two recordings>
-  subs.json        cleaned zh/en subtitles and the vertical offset (edit by hand if needed)
-  post.md          titles, descriptions and hashtags for each platform (edit by hand if needed)
-  work/            audio, raw transcript (subs.raw.json), review.txt, cover frames
-  export/          tiktok.mp4, douyin.mp4, cover-horizontal.jpg, cover-vertical.jpg, en/zh/bilingual.srt
-    pack/          one upload folder per platform
+2026-11-29/
+  <the recording>
+  subs.json        cleaned zh/en subtitles (edit by hand if needed)
+  post.md          titles, captions and hashtags for each platform (edit by hand if needed)
+  work/            audio, raw transcript (subs.raw.json), review.txt, cover frame
+  export/          video-en.mp4, video-zh-en.mp4, cover.jpg, en/zh/bilingual.srt
+    pack/          one upload folder per platform: youtube, tiktok, instagram, douyin
 ```
 
 ### The steps one by one
 
-`all` runs these in order; each can also be run on its own. Set the folder once: `F=~/Downloads/GD/2026-11-17`.
+`all` runs these in order; each can also be run on its own. Set the folder once: `F=~/Downloads/GD/2026-11-29`.
 
-**1. `prep`: line up and transcribe** (about 30 s)
+**1. `prep`: transcribe** (about 30 s)
 
 ```sh
 .venv/bin/gdvideo prep $F
 ```
 
-Transcribes the horizontal recording with Whisper into `work/subs.raw.json`. If it has several audio tracks, the last one is used (record the mic alone on the last track for cleaner subtitles). Use `--lang zh` to force the speech language.
-
-The two recordings rarely start at exactly the same moment, so `prep` also measures how far apart they are: both carry the same audio, so it matches them in 30 s windows and takes the value the windows agree on (`vertical_start` in `subs.json`: seconds into the vertical recording when the horizontal one starts; negative when the vertical one started later). Subtitle times are on the horizontal recording's timeline and are shifted by that much for the vertical videos. If it reports "unreliable", set it by hand: `--vertical-start -1.6` (`all` takes it too).
+Transcribes the recording with Whisper into `work/subs.raw.json`. If it has several audio tracks, the last one is used (record the mic alone on the last track for cleaner subtitles). Use `--lang zh` to force the speech language.
 
 **2. `clean`: clean and translate the subtitles** (about 1 min)
 
@@ -134,7 +133,7 @@ Sends the raw cues and `glossary.md` to Claude (`claude-opus-5-5` through the An
 .venv/bin/gdvideo post $F
 ```
 
-→ `$F/post.md`, with a copy-paste block per platform: YouTube (title, description with chapter timestamps, tags), 抖音 (Chinese title, caption with hashtags) and TikTok (caption with hashtags). Add `--level "Name"` if the level isn't named in the commentary, or `--notes "first try at all 3 coins"` to steer it. `--force` writes a new one.
+→ `$F/post.md`, with a copy-paste block per platform: YouTube Shorts (title, description with hashtags, tags), TikTok and Instagram (caption with hashtags) and 抖音 (Chinese title, caption with hashtags). Add `--level "Name"` if the level isn't named in the commentary, or `--notes "first try at all 3 coins"` to steer it. `--force` writes a new one.
 
 **4. `cover`: covers** (a few seconds)
 
@@ -142,15 +141,15 @@ Sends the raw cues and `glossary.md` to Claude (`claude-opus-5-5` through the An
 .venv/bin/gdvideo cover $F
 ```
 
-→ `export/cover-horizontal.jpg` (a frame of the horizontal recording) and `export/cover-vertical.jpg` (the same moment in the vertical recording), each with the logo, 🔥 and the title. On the vertical cover the logo and title sit over the game and inside the 3:4 area the apps show in profile grids. The title defaults to the level name from `post`; `--text "Clubstep Monster"` sets it, `--at 1:05` picks the moment (default: 30% into the video), `--only horizontal|vertical` makes one. The TikTok and 抖音 videos start with the vertical cover, so after a new cover run `render` and `pack` again.
+→ `export/cover.jpg`: a frame of the recording with the logo over the game and 🔥 + the title in the black band under it, inside the 3:4 area the apps show in profile grids. The title defaults to the level name from `post`; `--text "Clubstep Monster"` sets it, `--at 1:05` picks the moment (default: 30% into the video). The videos start with the cover, so after a new cover run `render` and `pack` again.
 
-**5. `render`: the TikTok and 抖音 videos** (about 1 min each for 4 minutes)
+**5. `render`: the videos** (about 30 s each for 90 s)
 
 ```sh
 .venv/bin/gdvideo render $F
 ```
 
-→ `export/tiktok.mp4` and `export/douyin.mp4`: the vertical cover for 0.1 s (`COVER_INTRO`, so it can be picked as the cover in the app), then the vertical recording with the subtitles burned in and its loudness set to −14 LUFS. Also writes `en.srt`, `zh.srt` and `bilingual.srt` on the horizontal recording's timeline (for YouTube; `bilingual.srt` is for 剪映). `--only tiktok|douyin` renders one; `--test 20` renders the first 20 s to `<platform>-test.mp4` and leaves the full videos alone.
+→ `export/video-en.mp4` and `export/video-zh-en.mp4`: the cover for 0.1 s (`COVER_INTRO`, so it can be picked as the cover in the apps), then the recording with the subtitles burned in and its loudness set to −14 LUFS. Also writes `en.srt`, `zh.srt` and `bilingual.srt` (`bilingual.srt` is for 剪映). `--only en|zh-en` renders one; `--test 20` renders the first 20 s to `video-<name>-test.mp4` and leaves the full videos alone.
 
 **6. `pack`: upload folders**
 
@@ -158,7 +157,7 @@ Sends the raw cues and `glossary.md` to Claude (`claude-opus-5-5` through the An
 .venv/bin/gdvideo pack $F --open
 ```
 
-→ `export/pack/youtube/` (the horizontal recording as `video.mov`, `cover.jpg`, `captions-en.srt`, `captions-zh.srt`), `douyin/` and `tiktok/` (`video.mp4`, `cover.jpg`), each with `post.txt` (that platform's text from `post.md`). Files are hard links, so they take no extra disk space. It reads `post.md`, so edit that file (not `post.txt`) and run `pack` again; the pack folder is rebuilt every time. Missing files are listed with the command that makes them. `--open` opens the folder in Finder.
+→ `export/pack/youtube/`, `tiktok/`, `instagram/` (`video-en.mp4` as `video.mp4`, `cover.jpg`) and `douyin/` (`video-zh-en.mp4`), each with `post.txt` (that platform's text from `post.md`). Files are hard links, so they take no extra disk space. It reads `post.md`, so edit that file (not `post.txt`) and run `pack` again; the pack folder is rebuilt every time. Missing files are listed with the command that makes them. `--open` opens the folder in Finder.
 
 ## With Claude Code
 
@@ -171,16 +170,16 @@ ln -s ~/Documents/gd-video/.claude/skills/gd-video ~/.claude/skills/gd-video
 Then run:
 
 ```
-/gd-video ~/Downloads/GD/2026-11-17
+/gd-video ~/Downloads/GD/2026-11-29
 ```
 
 ## Tuning
 
 Constants in `src/gdvideo/config.py`:
 
-- Subtitles: `VERTICAL_SUB_BOTTOM` (抖音) and `VERTICAL_SUB_BOTTOM_EN` (TikTok) are the px from the bottom edge of the 1080×1920 frame to the bottom of the subtitles; `SUB_ZH_SIZE` and `SUB_EN_SIZE` are the font sizes. They are set for the current Aitum layout (facecam y 0–810, game 810–1506, black below), so the subtitles sit in the black band under the game, above the apps' own caption and buttons. Change them if the OBS layout changes
-- Covers: `COVER_LAYOUT` (positions per format), `COVER_EMOJI`, `COVER_TILT`, `COVER_AT`
-- Audio: `LOUDNESS`, `TRUE_PEAK`; video: `VERTICAL_BITRATE`
+- Subtitles: `VERTICAL_SUB_BOTTOM` (`video-zh-en`) and `VERTICAL_SUB_BOTTOM_EN` (`video-en`) are the px from the bottom edge of the 1080×1920 frame to the bottom of the subtitles; `SUB_ZH_SIZE` and `SUB_EN_SIZE` are the font sizes. They are set for the current OBS layout (facecam y 0–610, game 610–1180, black below), so the subtitles sit in the black band under the game, above the apps' own caption and buttons. Change them if the OBS layout changes
+- Covers: `COVER_LAYOUT`, `COVER_EMOJI`, `COVER_TILT`, `COVER_AT`
+- Audio: `LOUDNESS`, `TRUE_PEAK`; video: `VERTICAL_BITRATE`; `SHORT_MAX` (the Shorts/Reels length limit)
 - `CLAUDE_MODEL`, `WHISPER_MODEL` and the cue splitting (`MAX_CHARS`, `MAX_DURATION`, `PAUSE_SPLIT`)
 
 The subtitle style is in `write_ass` in `src/gdvideo/subtitles.py`.
@@ -193,15 +192,14 @@ The code is a standard Python package in `src/gdvideo/`, installed in editable m
 |---|---|
 | `cli.py` | Command line (`gdvideo all/prep/clean/post/cover/render/pack`) |
 | `config.py` | All tunable settings and paths |
-| `transcribe.py` | `prep`: vertical offset + Whisper → raw cues |
-| `sync.py` | Audio offset between the two recordings |
+| `transcribe.py` | `prep`: Whisper → raw cues |
 | `clean.py` | `clean`: Claude API → `subs.json` |
-| `post.py` | `post`: Claude API → `post.md` (titles, descriptions, hashtags) |
+| `post.py` | `post`: Claude API → `post.md` (titles, captions, hashtags; the 3-minute warning) |
 | `claude.py` | Shared Claude API call with structured output and error handling |
-| `cover.py` | `cover`: horizontal and vertical covers with logo, emoji and title (Pillow) |
-| `render.py` | `render`: TikTok and 抖音 videos (cover intro + burned subtitles) and the SRT files |
-| `pack.py` | `pack`: per-platform upload folders from the recordings, `export/` and `post.md` |
+| `cover.py` | `cover`: the cover with logo, emoji and title (Pillow) |
+| `render.py` | `render`: the en and zh-en videos (cover intro + burned subtitles) and the SRT files |
+| `pack.py` | `pack`: per-platform upload folders from `export/` and `post.md` |
 | `subtitles.py` | SRT and ASS writers |
-| `media.py` | Finding the recordings, ffmpeg / ffprobe helpers |
+| `media.py` | Finding the recording, ffmpeg / ffprobe helpers |
 
-Run the tests with `.venv/bin/pytest`. They cover the pure functions (finding the recordings, subtitle files, cue splitting, glossary parsing, sync, cue tidying, posting text, covers, packing) and need neither ffmpeg nor an API key.
+Run the tests with `.venv/bin/pytest`. They cover the pure functions (finding the recording, subtitle files, cue splitting, glossary parsing, cue tidying, posting text, covers, packing) and need neither ffmpeg nor an API key.

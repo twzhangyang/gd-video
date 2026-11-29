@@ -1,6 +1,6 @@
 # gd-video
 
-Pipeline that turns a Geometry Dash recording session into uploads with bilingual subtitles. OBS records each session twice at the same time, both with game + facecam: the horizontal recording goes to YouTube untouched (with `en.srt` / `zh.srt` captions), the vertical 1080×1920 one (Aitum Vertical) becomes TikTok (English burned in) and 抖音 (Chinese + English burned in). Setup and usage are in `README.md`.
+Pipeline that turns a Geometry Dash recording session into uploads with bilingual subtitles. Since 2026-11-29 OBS records each session once, vertical 1080×1920, with game + facecam. It becomes `video-en.mp4` (English burned in) for YouTube Shorts, TikTok and Instagram Reels, and `video-zh-en.mp4` (Chinese + English burned in) for 抖音. There is no horizontal recording and no regular YouTube video any more. Setup and usage are in `README.md`.
 
 ## Product context lives in Obsidian
 
@@ -19,9 +19,8 @@ Follow the vault's own `CLAUDE.md` when editing notes there (wikilinks, edit in 
 
 ## Code
 
-- Python package in `src/gdvideo/` (module map in `README.md`) with the `gdvideo` command and subcommands `prep` (vertical offset + Whisper on the horizontal recording → `work/subs.raw.json`), `clean` (Claude API → `<folder>/subs.json` + `work/review.txt`), `post` (Claude API → `<folder>/post.md`), `cover` (logo + title on the same moment of each recording → `export/cover-horizontal.jpg`, `cover-vertical.jpg`), `render` (vertical recording → `export/tiktok.mp4`, `douyin.mp4`, each starting with the vertical cover for `COVER_INTRO`; plus `en/zh/bilingual.srt`), `pack` (hard links + `post.txt` from the text blocks parsed from `post.md` → `export/pack/<platform>/`, rebuilt every run; YouTube gets the horizontal recording itself) and `all` (prep, clean, post, cover, render, pack; skips prep/clean/post/cover whose output exists). `work/` and `export/` are disposable; `subs.json` and `post.md` sit next to the recordings so deleting them never loses work
-- `media.recordings(folder)` finds the two videos: the one with "vertical" in its name (Aitum saves `<date>-vertical.mov`) and the other one. No renaming needed
-- Cue times in `subs.json` are on the horizontal recording's timeline. `vertical_start` (seconds into the vertical recording at horizontal t=0, negative if it started later) shifts them for the burned-in ASS (`write_ass(shift=...)`) and picks the vertical cover frame
+- Python package in `src/gdvideo/` (module map in `README.md`) with the `gdvideo` command and subcommands `prep` (Whisper on the recording → `work/subs.raw.json`), `clean` (Claude API → `<folder>/subs.json` + `work/review.txt`), `post` (Claude API → `<folder>/post.md`, one section per platform, plus a warning when the video is over `SHORT_MAX`), `cover` (logo + title on a frame → `export/cover.jpg`), `render` (recording → `export/video-en.mp4`, `video-zh-en.mp4`, each starting with the cover for `COVER_INTRO`; plus `en/zh/bilingual.srt`), `pack` (hard links + `post.txt` from the text blocks parsed from `post.md` → `export/pack/<platform>/` for youtube, tiktok, instagram, douyin; rebuilt every run) and `all` (prep, clean, post, cover, render, pack; skips prep/clean/post/cover whose output exists). `work/` and `export/` are disposable; `subs.json` and `post.md` sit next to the recording so deleting them never loses work
+- `media.recording(folder)` finds the video: the only one in the folder, any name. Older two-recording sessions still work (it takes the one with "vertical" in its name)
 - The pipeline must run from the terminal without Claude Code. `clean` and `post` call the Anthropic API directly through `claude.ask_json` (`CLAUDE_MODEL`, structured output; rules in `CLEAN_PROMPT` / `POST_PROMPT`); it needs `ANTHROPIC_API_KEY`. The cleanup rules live in `CLEAN_PROMPT` and `glossary.md`, not in the skill
 - Installed editable in the venv: `.venv/bin/pip install -e '.[dev]'`, run as `.venv/bin/gdvideo ...`. Dependencies are pinned in `pyproject.toml`
 - FFmpeg is `ffmpeg-full` (keg-only, has libass) at `/opt/homebrew/opt/ffmpeg-full/bin/`. The regular brew `ffmpeg` has no `subtitles` filter
@@ -30,10 +29,9 @@ Follow the vault's own `CLAUDE.md` when editing notes there (wikilinks, edit in 
 ## Facts that shaped the design
 
 - 剪映 (8.3) encrypts its draft files, so the pipeline can't generate 剪映 projects. Everything renders with FFmpeg; `bilingual.srt` is the hand-off to 剪映
-- The two OBS recordings don't start at the same instant (2026-11-17: the vertical one started 1.6 s later). Both carry the same audio mix, so `find_offset` (GCC-PHAT over windows, majority value) measures it reliably; `sync_window` shortens the window for short recordings
-- YouTube gets the horizontal recording without re-encoding: the thumbnail and captions are uploaded separately and YouTube normalizes loudness itself. Only TikTok and 抖音 need the cover as the first frame
-- The Aitum layout (2026-11-17) is facecam y 0–810, game 810–1506, black below. Subtitles sit in that black band (`VERTICAL_SUB_BOTTOM*`) and the vertical cover's logo and title over the game (`COVER_LAYOUT["vertical"]`); retune both if the OBS layout changes
-- The horizontal recording may have several audio tracks; `prep` transcribes the last one (record the mic alone there)
+- All four platforms are vertical short-video apps, so YouTube, TikTok and Instagram share `video-en.mp4` (burned-in English reads better than CC on Shorts). Shorts and Reels stop at 3 minutes (`SHORT_MAX`); longer recordings get a warning rather than a cut, since trimming is an editing choice
+- The OBS vertical layout (2026-11-29) is facecam y 0–610, game 610–1180, black below. Subtitles sit in that black band (`VERTICAL_SUB_BOTTOM*`), the cover's logo over the game and its title in the band (`COVER_LAYOUT`); retune both if the OBS layout changes
+- The recording may have several audio tracks; `prep` transcribes the last one (record the mic alone there)
 
 ## Testing
 
@@ -41,7 +39,7 @@ Follow the vault's own `CLAUDE.md` when editing notes there (wikilinks, edit in 
 
 ```sh
 .venv/bin/gdvideo render <folder> --test 20
-ffmpeg -ss 4 -i <folder>/export/douyin-test.mp4 -frames:v 1 /tmp/check.jpg
+ffmpeg -ss 4 -i <folder>/export/video-zh-en-test.mp4 -frames:v 1 /tmp/check.jpg
 ```
 
-Sample session: `~/Downloads/GD/2026-11-17` (horizontal 2992×1934 + vertical 1080×1920, 60 fps, 4 min; a subtitle shows at 4 s). Older folders (`2026-11-10` iPad + facecam, `2026-11-15` single recording) are from removed modes and no longer run.
+Sample sessions: `~/Downloads/GD/2026-11-29` (1080×1920, 30 fps, 1:31; subtitles from 0 s) and `2026-11-29-1` (3:58, over the Shorts limit). `2026-11-17` is an older two-recording session (still runs, uses its vertical recording); `2026-11-10` and `2026-11-15` are from removed modes and no longer run.

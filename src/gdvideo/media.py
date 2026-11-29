@@ -11,18 +11,19 @@ from gdvideo.config import FFMPEG, FFPROBE, SR
 VIDEO_EXTENSIONS = {".mov", ".mp4", ".m4v"}
 
 
-def recordings(folder):
-    """(horizontal, vertical): the two OBS recordings in the folder. The vertical one has "vertical" in its name
-    (Aitum Vertical saves "<date>-vertical.mov"; vertical.mp4 works too), the horizontal one is the other video."""
+def recording(folder):
+    """The session's vertical OBS recording: the only video in the folder, any name. If there are several (sessions
+    before 2026-11-29 also have a horizontal one), the one with "vertical" in its name."""
     videos = sorted(p for p in folder.iterdir()
                     if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS and not p.name.startswith("."))
+    if len(videos) == 1:
+        return videos[0]
     vertical = [p for p in videos if "vertical" in p.stem.lower()]
-    horizontal = [p for p in videos if p not in vertical]
-    if len(horizontal) != 1 or len(vertical) != 1:
-        found = ", ".join(p.name for p in videos) or "none"
-        sys.exit(f"{folder} should have two videos: the horizontal recording and the vertical one (with \"vertical\" "
-                 f"in its name). Found: {found}")
-    return horizontal[0], vertical[0]
+    if len(vertical) == 1:
+        return vertical[0]
+    found = ", ".join(p.name for p in videos) or "none"
+    sys.exit(f"{folder} should have one video, the vertical recording (or, if there are several, one with "
+             f"\"vertical\" in its name). Found: {found}")
 
 
 def audio_tracks(path):

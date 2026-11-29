@@ -47,16 +47,6 @@ def test_write_ass_vertical_bottom_anchor_and_languages(tmp_path):
     assert r"{\an2\pos(540,1500)}大家好！\N{\fs" + str(SUB_EN_SIZE) in events[0]
 
 
-def test_write_ass_shift_onto_the_vertical_timeline(tmp_path):
-    path = tmp_path / "tiktok.ass"
-    write_ass(CUES, path, ["en"], bottom=420, shift=2.0)   # vertical recording started 2 s earlier
-    events = [l for l in path.read_text().splitlines() if l.startswith("Dialogue:")]
-    assert events[0].startswith("Dialogue: 0,0:00:02.81,0:00:05.19,")
-    write_ass(CUES, path, ["en"], bottom=420, shift=-3.5)  # started 3.5 s later: the first cue was before it
-    events = [l for l in path.read_text().splitlines() if l.startswith("Dialogue:")]
-    assert len(events) == 1 and events[0].startswith("Dialogue: 0,0:00:00.00,0:00:03.71,")
-
-
 def test_write_ass_bottom_anchor_on_another_canvas(tmp_path):
     path = tmp_path / "douyin.ass"
     write_ass(CUES, path, ["zh", "en"], bottom=50, size=(1920, 1080), zh_size=46, en_size=44)

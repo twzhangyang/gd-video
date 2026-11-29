@@ -5,38 +5,24 @@ import shutil
 import subprocess
 import sys
 
-from gdvideo.media import recordings
 
 # Per platform: files to put in its folder (name in pack <- file in export/) and the text blocks of its post.md
-# section in order (together saved as post.txt). YouTube gets the horizontal recording itself (no re-encode; the
-# thumbnail and captions are uploaded separately); the 抖音 and TikTok videos already start with the cover.
+# section in order (together saved as post.txt). Every video starts with the cover; the cover is also uploaded as the
+# thumbnail where the app allows it.
+EN = {"video.mp4": "video-en.mp4", "cover.jpg": "cover.jpg"}
 PLATFORMS = {
-    "youtube": {
-        "heading": "YouTube",
-        "recording": True,
-        "files": {"cover.jpg": "cover-horizontal.jpg", "captions-en.srt": "en.srt", "captions-zh.srt": "zh.srt"},
-        "texts": ["title", "description", "tags"],
-    },
-    "douyin": {
-        "heading": "抖音",
-        "files": {"video.mp4": "douyin.mp4", "cover.jpg": "cover-vertical.jpg"},
-        "texts": ["title", "caption"],
-    },
-    "tiktok": {
-        "heading": "TikTok",
-        "files": {"video.mp4": "tiktok.mp4", "cover.jpg": "cover-vertical.jpg"},
-        "texts": ["caption"],
-    },
+    "youtube": {"heading": "YouTube Shorts", "files": EN, "texts": ["title", "description", "tags"]},
+    "tiktok": {"heading": "TikTok", "files": EN, "texts": ["caption"]},
+    "instagram": {"heading": "Instagram", "files": EN, "texts": ["caption"]},
+    "douyin": {"heading": "抖音", "files": {"video.mp4": "video-zh-en.mp4", "cover.jpg": "cover.jpg"},
+               "texts": ["title", "caption"]},
 }
 
 # How to make each export file if it's missing
 MAKE = {
-    "douyin.mp4": "gdvideo render <folder> --only douyin",
-    "tiktok.mp4": "gdvideo render <folder> --only tiktok",
-    "cover-horizontal.jpg": "gdvideo cover <folder> --only horizontal",
-    "cover-vertical.jpg": "gdvideo cover <folder> --only vertical",
-    "en.srt": "gdvideo render <folder>",
-    "zh.srt": "gdvideo render <folder>",
+    "video-en.mp4": "gdvideo render <folder> --only en",
+    "video-zh-en.mp4": "gdvideo render <folder> --only zh-en",
+    "cover.jpg": "gdvideo cover <folder>",
 }
 
 
@@ -71,7 +57,6 @@ def pack(folder, open_folder=False):
     if not post_md.exists():
         sys.exit(f"{post_md} not found. Run: gdvideo post <folder>")
     sections = parse_post_md(post_md.read_text())
-    horizontal, _ = recordings(folder)
     export = folder / "export"
     out = export / "pack"
     if out.exists():
@@ -81,8 +66,6 @@ def pack(folder, open_folder=False):
     for name, spec in PLATFORMS.items():
         dest = out / name
         dest.mkdir(parents=True)
-        if spec.get("recording"):
-            link_or_copy(horizontal, dest / f"video{horizontal.suffix.lower()}")
         for pack_name, export_name in spec["files"].items():
             if (export / export_name).exists():
                 link_or_copy(export / export_name, dest / pack_name)

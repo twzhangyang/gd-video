@@ -31,12 +31,11 @@ def write_srt(cues, path, fields, shift=0.0):
     path.write_text("\n".join(blocks))
 
 
-def write_ass(cues, path, fields, bottom, size=(V_W, V_H), zh_size=SUB_ZH_SIZE, en_size=SUB_EN_SIZE, shift=0.0):
+def write_ass(cues, path, fields, bottom, size=(V_W, V_H), zh_size=SUB_ZH_SIZE, en_size=SUB_EN_SIZE):
     """Burned-in subtitles: Chinese (white) above English (yellow), centred on a canvas of `size`.
 
     bottom: px from the bottom edge of the canvas to the bottom of the last line, so one and two lines end at the
-    same place. shift: seconds added to every time (cue times are on the horizontal recording's timeline; the
-    vertical one starts `shift` seconds earlier). Speech from before the video starts is dropped.
+    same place.
     """
     width, height = size
     place = rf"{{\an2\pos({width // 2},{height - bottom})}}"
@@ -61,7 +60,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             parts.append(line(c, "zh"))
         if "en" in fields and line(c, "en"):
             parts.append(rf"{{\fs{en_size}\c&H00FFFF&}}" + line(c, "en") + r"{\r}")
-        start, end = max(c["start"] + shift, 0), c["end"] + shift
+        start, end = c["start"], c["end"]
         if parts and end > start:
             lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Sub,,0,0,0,,"
                          + place + r"\N".join(parts))

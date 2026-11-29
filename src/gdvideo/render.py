@@ -1,5 +1,5 @@
-"""render: the vertical recording -> export/tiktok.mp4 (en) and douyin.mp4 (zh + en), each starting with the cover,
-plus en/zh/bilingual SRT files on the horizontal recording's timeline (YouTube gets the horizontal recording as is)."""
+"""render: the recording -> export/video-en.mp4 (English burned in: TikTok, YouTube Shorts, Instagram) and
+video-zh-en.mp4 (Chinese + English: 抖音), each starting with the cover, plus en/zh/bilingual SRT files."""
 import json
 import re
 import subprocess
@@ -7,13 +7,13 @@ import sys
 
 from gdvideo.config import (COVER_INTRO, FFMPEG, LOUDNESS, TRUE_PEAK, V_H, V_W, VERTICAL_BITRATE, VERTICAL_SUB_BOTTOM,
                             VERTICAL_SUB_BOTTOM_EN)
-from gdvideo.media import encode_args, probe, recordings, run, stream_info
+from gdvideo.media import encode_args, probe, recording, run, stream_info
 from gdvideo.subtitles import is_cleaned, write_ass, write_srt
 
-# Per platform: burned-in subtitle languages and their distance from the bottom edge
+# Per video (export/video-<name>.mp4): burned-in subtitle languages and their distance from the bottom edge
 TARGETS = {
-    "tiktok": {"subs": ["en"], "bottom": VERTICAL_SUB_BOTTOM_EN},
-    "douyin": {"subs": ["zh", "en"], "bottom": VERTICAL_SUB_BOTTOM},
+    "en": {"subs": ["en"], "bottom": VERTICAL_SUB_BOTTOM_EN},          # TikTok, YouTube Shorts, Instagram
+    "zh-en": {"subs": ["zh", "en"], "bottom": VERTICAL_SUB_BOTTOM},    # 抖音
 }
 
 
@@ -36,24 +36,22 @@ def loudness(inputs, audio, dur):
 
 
 def render(folder, only=None, test=None):
-    """export/<platform>.mp4 for TikTok and 抖音: the cover for COVER_INTRO seconds, then the vertical recording with
-    that platform's subtitles burned in."""
+    """export/video-<name>.mp4: the cover for COVER_INTRO seconds, then the recording with the subtitles burned in."""
     work, out = folder / "work", folder / "export"
     work.mkdir(exist_ok=True)
     out.mkdir(exist_ok=True)
     data = load_subs(folder)
     cues = data["cues"]
-    shift = data.get("vertical_start", 0)
 
-    # Captions for YouTube (uploaded next to the untouched horizontal recording) and the 剪映 hand-off
+    # Caption files, for 剪映 or a platform's own captions
     write_srt(cues, out / "en.srt", ["en"])
     write_srt(cues, out / "zh.srt", ["zh"])
     write_srt(cues, out / "bilingual.srt", ["zh", "en"])
 
-    cover = out / "cover-vertical.jpg"
+    cover = out / "cover.jpg"
     if not cover.exists():
         sys.exit(f"{cover} not found. Make it first: gdvideo cover <folder>")
-    _, video = recordings(folder)
+    video = recording(folder)
     width, height, dur = probe(video)
     if abs(width / height - V_W / V_H) > 0.01:
         print(f"Warning: {video.name} is {width}x{height}, not 9:16; it is fitted into {V_W}x{V_H} with bars",
@@ -80,12 +78,12 @@ def render(folder, only=None, test=None):
     for name, target in TARGETS.items():
         if only not in (None, name):
             continue
-        write_ass(cues, work / f"{name}.ass", target["subs"], bottom=target["bottom"], shift=shift)
+        write_ass(cues, work / f"{name}.ass", target["subs"], bottom=target["bottom"])
         # Subtitles are burned before the cover is put in front, so cue times stay on the recording's timeline
         vf = (f"{cover_v};[1:v]{fit},subtitles={name}.ass,format=yuv420p[v];"
               f"{audio};[cv][ca][v][a]concat=n=2:v=1:a=1[ov][oa]")
         run([FFMPEG, "-v", "warning", "-stats", "-y", "-loop", "1", "-i", str(cover), *source,
              "-filter_complex", vf, "-map", "[ov]", "-map", "[oa]", *encode_args(VERTICAL_BITRATE),
-             str(out / f"{name}{suffix}.mp4")], cwd=work)
+             str(out / f"video-{name}{suffix}.mp4")], cwd=work)
 
     print(f"Done: {out}", file=sys.stderr)

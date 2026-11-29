@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from PIL import Image, ImageFont
 
 from gdvideo.config import COVER_FONT, COVER_LAYOUT
@@ -28,28 +26,21 @@ def test_wrap_title_none_when_a_word_is_too_long():
     assert wrap_title("Electroman", font, 50) is None
 
 
-def test_compose_without_logo_keeps_size_and_scales_down(tmp_path):
-    frame = Image.new("RGB", (2184, 1640), "purple")
-    out = compose(frame, "Electroman Adventures", logo_path=Path(tmp_path / "missing.png"))
-    assert out.size == (1920, 1442)
-    assert out.mode == "RGB"
-
-
 def test_compose_trims_transparent_logo_margins(tmp_path):
     logo = Image.new("RGBA", (400, 400))
     logo.paste((0, 120, 255, 255), (100, 150, 300, 200))  # 200x50 logo in the middle of empty space
     logo.save(tmp_path / "logo.png")
-    frame = Image.new("RGB", (1920, 1440), "black")
+    frame = Image.new("RGB", (1080, 1920), "black")
     out = compose(frame, "X", logo_path=tmp_path / "logo.png")
     # the trimmed logo starts right at its layout position, without the empty margin
-    pos = COVER_LAYOUT["horizontal"]
-    assert out.getpixel((round(1920 * pos["logo_x"]) + 5, round(1440 * pos["logo_y"]) + 5))[2] > 200
+    pos = COVER_LAYOUT
+    assert out.getpixel((round(1080 * pos["logo_x"]) + 5, round(1920 * pos["logo_y"]) + 5))[2] > 200
 
 
-def test_compose_vertical_keeps_1080x1920(tmp_path):
+def test_compose_keeps_1080x1920_without_logo(tmp_path):
     frame = Image.new("RGB", (1080, 1920), "purple")
-    out = compose(frame, "Electroman Adventures", logo_path=tmp_path / "missing.png", layout="vertical")
-    assert out.size == (1080, 1920)
+    out = compose(frame, "Electroman Adventures", logo_path=tmp_path / "missing.png")
+    assert out.size == (1080, 1920) and out.mode == "RGB"
 
 
 def test_fit_title_prefers_one_line():

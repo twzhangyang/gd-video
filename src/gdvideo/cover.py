@@ -1,14 +1,13 @@
-"""cover: thumbnails with the logo, an emoji and the title on a frame of each recording
--> export/cover-horizontal.jpg (YouTube), cover-vertical.jpg (TikTok, 抖音)."""
+"""cover: the thumbnail, the logo, an emoji and the title on a frame of the recording -> export/cover.jpg (every
+platform)."""
 import json
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-from gdvideo.config import (COVER_AT, COVER_EMOJI, COVER_FONT, COVER_LAYOUT, COVER_LOGO, COVER_MAX_WIDTH, COVER_TILT,
-                            COVER_TITLE_COLOR, COVER_TITLE_SHADOW, COVER_TITLE_STROKE, COVER_TITLE_STROKE_W, EMOJI_FONT,
-                            FFMPEG)
-from gdvideo.media import probe, recordings, run
+from gdvideo.config import (COVER_AT, COVER_EMOJI, COVER_FONT, COVER_LAYOUT, COVER_LOGO, COVER_TILT, COVER_TITLE_COLOR,
+                            COVER_TITLE_SHADOW, COVER_TITLE_STROKE, COVER_TITLE_STROKE_W, EMOJI_FONT, FFMPEG)
+from gdvideo.media import probe, recording, run
 
 
 def parse_time(s):
@@ -78,11 +77,8 @@ def title_layer(text, max_width, max_size):
     return layer.rotate(COVER_TILT, resample=Image.BICUBIC, expand=True)
 
 
-def compose(frame, title, logo_path=COVER_LOGO, layout="horizontal"):
-    pos = COVER_LAYOUT[layout]
+def compose(frame, title, logo_path=COVER_LOGO, pos=COVER_LAYOUT):
     img = frame.convert("RGBA")
-    if img.width > COVER_MAX_WIDTH:
-        img = img.resize((COVER_MAX_WIDTH, round(img.height * COVER_MAX_WIDTH / img.width)), Image.LANCZOS)
     w, h = img.size
 
     if logo_path.exists():
@@ -119,27 +115,19 @@ def frame_time(at, duration):
     return parse_time(at) if at is not None else duration * COVER_AT
 
 
-def vertical_start(folder):
-    """Seconds into the vertical recording at horizontal t=0 (from subs.json; 0 before prep has run)."""
-    subs = folder / "subs.json"
-    return json.loads(subs.read_text()).get("vertical_start", 0) if subs.exists() else 0
-
-
 def grab_frame(video, t, path):
     run([FFMPEG, "-v", "error", "-y", "-ss", f"{max(t, 0):.3f}", "-i", str(video), "-frames:v", "1", str(path)])
 
 
-def cover(folder, text=None, at=None, formats=("horizontal", "vertical")):
-    """Both covers show the same moment: `at` on the horizontal recording's timeline (default COVER_AT of it)."""
+def cover(folder, text=None, at=None):
+    """The frame at `at` (default COVER_AT of the video) with the logo and title."""
     title = text or cover_title(folder)
     (folder / "work").mkdir(exist_ok=True)
     (folder / "export").mkdir(exist_ok=True)
-    horizontal, vertical = recordings(folder)
-    t = frame_time(at, probe(horizontal)[2])
-    sources = {"horizontal": (horizontal, t), "vertical": (vertical, t + vertical_start(folder))}
-    for fmt in formats:
-        frame_path = folder / "work" / f"cover-frame-{fmt}.png"
-        grab_frame(*sources[fmt], frame_path)
-        out = folder / "export" / f"cover-{fmt}.jpg"
-        compose(Image.open(frame_path), title, layout=fmt).save(out, quality=90)
-        print(f"Wrote {out} (frame at {int(t) // 60}:{int(t) % 60:02d}, title \"{title}\")", file=sys.stderr)
+    video = recording(folder)
+    t = frame_time(at, probe(video)[2])
+    frame_path = folder / "work" / "cover-frame.png"
+    grab_frame(video, t, frame_path)
+    out = folder / "export" / "cover.jpg"
+    compose(Image.open(frame_path), title).save(out, quality=90)
+    print(f"Wrote {out} (frame at {int(t) // 60}:{int(t) % 60:02d}, title \"{title}\")", file=sys.stderr)
