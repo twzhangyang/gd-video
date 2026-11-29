@@ -1,4 +1,4 @@
-"""render: the recording -> export/video-en.mp4 (English burned in: TikTok, YouTube Shorts, Instagram) and
+"""render: the recording -> export/video-en.mp4 (English burned in: TikTok, YouTube Shorts) and
 video-zh-en.mp4 (Chinese + English: 抖音), each starting with the cover, plus en/zh/bilingual SRT files."""
 import json
 import re
@@ -12,7 +12,7 @@ from gdvideo.subtitles import is_cleaned, write_ass, write_srt
 
 # Per video (export/video-<name>.mp4): burned-in subtitle languages and their distance from the bottom edge
 TARGETS = {
-    "en": {"subs": ["en"], "bottom": VERTICAL_SUB_BOTTOM_EN},          # TikTok, YouTube Shorts, Instagram
+    "en": {"subs": ["en"], "bottom": VERTICAL_SUB_BOTTOM_EN},          # TikTok, YouTube Shorts
     "zh-en": {"subs": ["zh", "en"], "bottom": VERTICAL_SUB_BOTTOM},    # 抖音
 }
 

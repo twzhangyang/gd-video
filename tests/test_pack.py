@@ -8,7 +8,6 @@ DATA = {
     "youtube": {"title": "Electroman Adventures guide", "description": "How to beat it.\n\nSecond paragraph.",
                 "tags": ["geometry dash", "electroman"], "hashtags": ["geometrydash"]},
     "tiktok": {"caption": "Too easy?", "hashtags": ["geometrydash"]},
-    "instagram": {"caption": "Could you?", "hashtags": ["gd"]},
     "douyin": {"title": "电人冒险攻略", "caption": "冲！", "hashtags": ["几何冲刺"]},
 }
 
@@ -32,7 +31,6 @@ def test_parse_post_md_reads_format_post_output():
                                         "geometry dash, electroman"]
     assert blocks["抖音"] == ["电人冒险攻略", "冲！\n#几何冲刺"]
     assert blocks["TikTok"] == ["Too easy?\n#geometrydash"]
-    assert blocks["Instagram"] == ["Could you?\n#gd"]
 
 
 def test_pack_links_files_writes_texts_and_reports_missing(tmp_path, capsys):
@@ -43,8 +41,8 @@ def test_pack_links_files_writes_texts_and_reports_missing(tmp_path, capsys):
     pack(tmp_path)
 
     out = export / "pack"
-    assert sorted(p.name for p in out.iterdir()) == ["douyin", "instagram", "tiktok", "youtube"]
-    for name in ("youtube", "tiktok", "instagram"):
+    assert sorted(p.name for p in out.iterdir()) == ["douyin", "tiktok", "youtube"]
+    for name in ("youtube", "tiktok"):
         assert sorted(p.name for p in (out / name).iterdir()) == ["cover.jpg", "post.txt", "video.mp4"]
         # the English video, hard linked (no copy)
         assert os.stat(out / name / "video.mp4").st_ino == os.stat(export / "video-en.mp4").st_ino

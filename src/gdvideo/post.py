@@ -18,12 +18,11 @@ POST_SCHEMA = _obj(
     level=_TEXT,
     youtube=_obj(title=_TEXT, description=_TEXT, tags=_LIST, hashtags=_LIST),
     tiktok=_obj(caption=_TEXT, hashtags=_LIST),
-    instagram=_obj(caption=_TEXT, hashtags=_LIST),
     douyin=_obj(title=_TEXT, caption=_TEXT, hashtags=_LIST),
 )
 
 POST_PROMPT = """Write the posting text for a Geometry Dash gameplay video with live commentary. It is a vertical (9:16)
-short video with subtitles burned in, posted on YouTube Shorts, TikTok, Instagram Reels and 抖音 (Douyin).
+short video with subtitles burned in, posted on YouTube Shorts, TikTok and 抖音 (Douyin).
 Base everything on what actually happens in the transcript below; don't invent achievements.
 
 Video length: {duration}. {level_hint}{notes}
@@ -34,8 +33,6 @@ Return:
   `description` (1-3 short sentences: what happens, a call to subscribe; no hashtags, those are added separately),
   `tags` (10-15 search keywords, lowercase, no #), `hashtags` (3, the first one shows above the title)
 - `tiktok`: `caption` (1-2 short English sentences with a hook), `hashtags` (4-6)
-- `instagram` (Reels): `caption` (1-3 short English sentences with a hook, may end with a question to get comments),
-  `hashtags` (3-5; Instagram allows at most 5)
 - `douyin`: `title` (short, punchy Chinese title), `caption` (1-2 casual Chinese sentences), `hashtags` (5-8, Chinese
   and English mixed, e.g. 几何冲刺, 游戏, geometrydash)
 Write hashtags without the # sign. Follow the channel notes.
@@ -70,15 +67,15 @@ def hashtags(tags, limit=None):
 
 
 def length_warning(duration):
-    """Shorts and Reels stop at SHORT_MAX; a longer video posts as a regular YouTube video and gets cut on Instagram."""
+    """Shorts stop at SHORT_MAX; a longer vertical video posts as a regular YouTube video."""
     if duration > SHORT_MAX:
-        return (f"> ⚠ The video is {mmss(duration)}, over the {mmss(SHORT_MAX)} limit of YouTube Shorts and Instagram "
-                "Reels: trim it, or it posts as a regular YouTube video and Instagram cuts it.\n\n")
+        return (f"> ⚠ The video is {mmss(duration)}, over the {mmss(SHORT_MAX)} limit of YouTube Shorts: trim it, or "
+                "YouTube posts it as a regular video.\n\n")
     return ""
 
 
 def format_post(data, duration):
-    yt, tt, ig, dy = data["youtube"], data["tiktok"], data["instagram"], data["douyin"]
+    yt, tt, dy = data["youtube"], data["tiktok"], data["douyin"]
     return f"""# Posting: {data['level']}
 
 {length_warning(duration)}## YouTube Shorts (video-en.mp4)
@@ -107,13 +104,6 @@ def format_post(data, duration):
 ```
 {tt['caption']}
 {hashtags(tt['hashtags'])}
-```
-
-## Instagram (video-en.mp4)
-
-```
-{ig['caption']}
-{hashtags(ig['hashtags'], 5)}
 ```
 
 ## 抖音 (video-zh-en.mp4)

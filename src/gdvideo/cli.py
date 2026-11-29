@@ -12,11 +12,11 @@ from gdvideo.render import TARGETS, render
 from gdvideo.transcribe import prep
 
 DESCRIPTION = """Geometry Dash video pipeline: one vertical OBS recording of a session -> subtitles, a cover, posting text
-and upload folders for YouTube Shorts, TikTok, Instagram Reels and 抖音.
+and upload folders for YouTube Shorts, TikTok and 抖音.
 
 Folder layout (one folder per session), the recording straight from OBS:
     <folder>/<date>.mp4   vertical recording, 1080x1920 (game + facecam), any name; .mov, .mp4 or .m4v
-                          -> export/video-en.mp4 (English burned in): YouTube Shorts, TikTok, Instagram
+                          -> export/video-en.mp4 (English burned in): YouTube Shorts, TikTok
                           -> export/video-zh-en.mp4 (Chinese + English): 抖音
                           both starting with the cover
 
@@ -68,7 +68,7 @@ def main():
         sp.add_argument("--lang", help="force speech language, e.g. en or zh (default: auto)")
 
     def add_render_args(sp):
-        sp.add_argument("--only", choices=list(TARGETS), help="render one video: en (YouTube, TikTok, Instagram) | zh-en (抖音)")
+        sp.add_argument("--only", choices=list(TARGETS), help="render one video: en (YouTube Shorts, TikTok) | zh-en (抖音)")
         sp.add_argument("--test", type=float, help="render only the first N seconds to *-test.mp4 (quick check)")
 
     def add_post_args(sp):

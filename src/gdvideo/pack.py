@@ -13,7 +13,6 @@ EN = {"video.mp4": "video-en.mp4", "cover.jpg": "cover.jpg"}
 PLATFORMS = {
     "youtube": {"heading": "YouTube Shorts", "files": EN, "texts": ["title", "description", "tags"]},
     "tiktok": {"heading": "TikTok", "files": EN, "texts": ["caption"]},
-    "instagram": {"heading": "Instagram", "files": EN, "texts": ["caption"]},
     "douyin": {"heading": "抖音", "files": {"video.mp4": "video-zh-en.mp4", "cover.jpg": "cover.jpg"},
                "texts": ["title", "caption"]},
 }

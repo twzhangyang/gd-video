@@ -17,7 +17,7 @@ CLAUDE_EFFORT = "medium"
 CHANNEL = Path(os.environ.get("GDVIDEO_CHANNEL", Path(__file__).resolve().parents[2] / "channel.md"))
 YT_MAX_TITLE = 100        # YouTube title limit (characters)
 YT_MAX_TAG_CHARS = 500    # YouTube limit for all tags together
-SHORT_MAX = 180           # seconds; longer videos post as regular YouTube videos, and Reels stop at 3 minutes
+SHORT_MAX = 180           # seconds; longer vertical videos post as regular YouTube videos, not Shorts
 
 # Cover (gdvideo cover)
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
@@ -46,7 +46,7 @@ VERTICAL_BITRATE = "12M"
 # Burned-in subtitles, px on the 1080x1920 frame. The apps cover roughly the bottom 300 px with their caption and
 # buttons; the recording's black band below the game (y 1180-1920) is free, so subtitles sit in it above them.
 VERTICAL_SUB_BOTTOM = 380     # video-zh-en (抖音): px from the bottom edge to the bottom of the subtitles
-VERTICAL_SUB_BOTTOM_EN = 320  # video-en (TikTok, YouTube Shorts, Instagram): same
+VERTICAL_SUB_BOTTOM_EN = 320  # video-en (TikTok, YouTube Shorts): same
 SUB_ZH_SIZE = 42              # Chinese line font size
 SUB_EN_SIZE = 40             # English line font size
 SUB_END_STRIP = "。.，,、；;：:"  # removed from the end of each subtitle line; ？！?! and … stay

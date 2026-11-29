@@ -1,8 +1,8 @@
 # gd-video
 
-Turns one Geometry Dash recording session into uploads for **YouTube Shorts, TikTok, Instagram Reels and 抖音**. OBS records the session once, vertical 1080×1920, with the game and the facecam. From it the pipeline makes:
+Turns one Geometry Dash recording session into uploads for **YouTube Shorts, TikTok and 抖音**. OBS records the session once, vertical 1080×1920, with the game and the facecam. From it the pipeline makes:
 
-- `video-en.mp4`, English subtitles burned in → YouTube Shorts, TikTok, Instagram Reels
+- `video-en.mp4`, English subtitles burned in → YouTube Shorts and TikTok (the same video)
 - `video-zh-en.mp4`, Chinese + English burned in → 抖音
 
 It transcribes the voice locally with Whisper, has Claude clean and translate the subtitles and write the titles, captions and hashtags, makes a cover, and renders with FFmpeg.
@@ -86,14 +86,14 @@ It runs prep, clean, post and cover (each skipped if its output already exists, 
 
 What you get:
 
-| | YouTube Shorts | TikTok | Instagram Reels | 抖音 |
-|---|---|---|---|---|
-| Video | `video-en.mp4` | `video-en.mp4` | `video-en.mp4` | `video-zh-en.mp4` |
-| Subtitles | English burned in | English burned in | English burned in | Chinese + English burned in |
-| Cover | `cover.jpg`, also the first 0.1 s of every video | same | same | same |
-| Text (`post.md`) | title, description with 3 hashtags, tags | caption with hashtags | caption with up to 5 hashtags | title, caption with hashtags |
+| | YouTube Shorts | TikTok | 抖音 |
+|---|---|---|---|
+| Video | `video-en.mp4` | `video-en.mp4` | `video-zh-en.mp4` |
+| Subtitles | English burned in | English burned in | Chinese + English burned in |
+| Cover | `cover.jpg`, also the first 0.1 s of every video | same | same |
+| Text (`post.md`) | title, description with 3 hashtags, tags | caption with hashtags | title, caption with hashtags |
 
-> Shorts and Reels stop at 3 minutes. If the recording is longer, `post` prints a warning and puts it at the top of `post.md`: trim it, or YouTube posts it as a regular video and Instagram cuts it.
+> Shorts stop at 3 minutes. If the recording is longer, `post` prints a warning and puts it at the top of `post.md`: trim it, or YouTube posts it as a regular video.
 
 The folder then looks like this. `work/` and `export/` can be deleted at any time; `subs.json` and `post.md` hold the cleaned subtitles and the posting text, so keep them unless you want fresh ones.
 
@@ -104,7 +104,7 @@ The folder then looks like this. `work/` and `export/` can be deleted at any tim
   post.md          titles, captions and hashtags for each platform (edit by hand if needed)
   work/            audio, raw transcript (subs.raw.json), review.txt, cover frame
   export/          video-en.mp4, video-zh-en.mp4, cover.jpg, en/zh/bilingual.srt
-    pack/          one upload folder per platform: youtube, tiktok, instagram, douyin
+    pack/          one upload folder per platform: youtube, tiktok, douyin
 ```
 
 ### The steps one by one
@@ -133,7 +133,7 @@ Sends the raw cues and `glossary.md` to Claude (`claude-opus-5-5` through the An
 .venv/bin/gdvideo post $F
 ```
 
-→ `$F/post.md`, with a copy-paste block per platform: YouTube Shorts (title, description with hashtags, tags), TikTok and Instagram (caption with hashtags) and 抖音 (Chinese title, caption with hashtags). Add `--level "Name"` if the level isn't named in the commentary, or `--notes "first try at all 3 coins"` to steer it. `--force` writes a new one.
+→ `$F/post.md`, with a copy-paste block per platform: YouTube Shorts (title, description with hashtags, tags), TikTok (caption with hashtags) and 抖音 (Chinese title, caption with hashtags). Add `--level "Name"` if the level isn't named in the commentary, or `--notes "first try at all 3 coins"` to steer it. `--force` writes a new one.
 
 **4. `cover`: covers** (a few seconds)
 
@@ -157,7 +157,7 @@ Sends the raw cues and `glossary.md` to Claude (`claude-opus-5-5` through the An
 .venv/bin/gdvideo pack $F --open
 ```
 
-→ `export/pack/youtube/`, `tiktok/`, `instagram/` (`video-en.mp4` as `video.mp4`, `cover.jpg`) and `douyin/` (`video-zh-en.mp4`), each with `post.txt` (that platform's text from `post.md`). Files are hard links, so they take no extra disk space. It reads `post.md`, so edit that file (not `post.txt`) and run `pack` again; the pack folder is rebuilt every time. Missing files are listed with the command that makes them. `--open` opens the folder in Finder.
+→ `export/pack/youtube/`, `tiktok/` (`video-en.mp4` as `video.mp4`, `cover.jpg`) and `douyin/` (`video-zh-en.mp4`), each with `post.txt` (that platform's text from `post.md`). Files are hard links, so they take no extra disk space. It reads `post.md`, so edit that file (not `post.txt`) and run `pack` again; the pack folder is rebuilt every time. Missing files are listed with the command that makes them. `--open` opens the folder in Finder.
 
 ## With Claude Code
 
@@ -179,7 +179,7 @@ Constants in `src/gdvideo/config.py`:
 
 - Subtitles: `VERTICAL_SUB_BOTTOM` (`video-zh-en`) and `VERTICAL_SUB_BOTTOM_EN` (`video-en`) are the px from the bottom edge of the 1080×1920 frame to the bottom of the subtitles; `SUB_ZH_SIZE` and `SUB_EN_SIZE` are the font sizes. They are set for the current OBS layout (facecam y 0–610, game 610–1180, black below), so the subtitles sit in the black band under the game, above the apps' own caption and buttons. Change them if the OBS layout changes
 - Covers: `COVER_LAYOUT`, `COVER_EMOJI`, `COVER_TILT`, `COVER_AT`
-- Audio: `LOUDNESS`, `TRUE_PEAK`; video: `VERTICAL_BITRATE`; `SHORT_MAX` (the Shorts/Reels length limit)
+- Audio: `LOUDNESS`, `TRUE_PEAK`; video: `VERTICAL_BITRATE`; `SHORT_MAX` (the Shorts length limit)
 - `CLAUDE_MODEL`, `WHISPER_MODEL` and the cue splitting (`MAX_CHARS`, `MAX_DURATION`, `PAUSE_SPLIT`)
 
 The subtitle style is in `write_ass` in `src/gdvideo/subtitles.py`.
